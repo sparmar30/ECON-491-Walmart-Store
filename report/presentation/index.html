@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Aisles to Algorithms · ECON 491</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+
+<!-- ============================== 1 · TITLE ============================== -->
+<section class="slide" data-title="From Aisles to Algorithms">
+  <div class="bento hero-grid">
+    <div class="tile navy hero-main" data-in style="--i:0">
+      <div class="tag yellow-tag">ECON 491 · Final project</div>
+      <h1>From Aisles<br>to <span class="y">Algorithms</span></h1>
+      <p class="hero-sub">Does a more complex model forecast Walmart's daily sales better?</p>
+      <p class="names">Shumei Gong · Joyce Kim · Bo Huang · Siddharth Parmar</p>
+    </div>
+    <div class="tile yellow stat-hero" data-in="pop" style="--i:2">
+      <div class="upto">LightGBM vs. the OLS benchmark</div>
+      <div class="mega"><span data-count="39.83" data-dec="1" data-suffix="%">0%</span></div>
+      <div class="cap">lower forecast error on the final holdout</div>
+    </div>
+    <div class="tile sky50 mini" data-in style="--i:3">
+      <div class="big blue-t" data-count="10">0</div>
+      <div class="cap">Walmart stores<br><span class="muted">CA · TX · WI</span></div>
+    </div>
+    <div class="tile green50 mini" data-in style="--i:4">
+      <div class="big green-t" data-count="1941" data-sep>0</div>
+      <div class="cap">days of sales<br><span class="muted">per store</span></div>
+    </div>
+    <div class="tile white thread-tile" data-in="left" style="--i:5">
+      <div class="chart" data-chart="thread"></div>
+      <div class="thread-label">The 28 days we predicted</div>
+    </div>
+    <div class="tile orange50 mini" data-in style="--i:6">
+      <div class="big orange-t" data-count="4">0</div>
+      <div class="cap">models,<br><span class="muted">one winner</span></div>
+    </div>
+  </div>
+  <aside class="notes">Welcome. This line is five years of daily sales across our ten Walmart stores. The yellow tip at the end is the 28 days we tried to predict.
+Our question is simple, with real business stakes: when we make a sales forecasting model more complex, does the extra accuracy justify the extra complexity?</aside>
+</section>
+
+<!-- ============================== 2 · AGENDA ============================== -->
+<section class="slide" data-title="Today's aisles">
+  <header class="head" data-in><h2><span class="blue-t">Today's aisles.</span> <span class="muted">Four stops, one question.</span></h2></header>
+  <div class="aisles">
+    <button class="aisle-card c-blue" data-go="3" data-in style="--i:1"><span class="aisle-k">Aisle</span><span class="aisle-n">1</span><span class="aisle-t">Motivation</span><span class="aisle-d">Why accurate forecasts matter</span></button>
+    <button class="aisle-card c-green" data-go="6" data-in style="--i:2"><span class="aisle-k">Aisle</span><span class="aisle-n">2</span><span class="aisle-t">Dataset</span><span class="aisle-d">Ten stores, 1,941 days, one fair test</span></button>
+    <button class="aisle-card c-orange" data-go="10" data-in style="--i:3"><span class="aisle-k">Aisle</span><span class="aisle-n">3</span><span class="aisle-t">Models and results</span><span class="aisle-d">Four models, the same holdout</span></button>
+    <button class="aisle-card c-navy" data-go="19" data-in style="--i:4"><span class="aisle-k">Aisle</span><span class="aisle-n">4</span><span class="aisle-t">Conclusion</span><span class="aisle-d">Limits, next steps and the answer</span></button>
+  </div>
+  <aside class="notes" data-mock="1"></aside>
+</section>
+
+<!-- ============================== 3 · SECTION 1 ============================== -->
+<section class="slide section bg-blue" data-title="Aisle 1 · Motivation">
+  <div class="sec-sign" data-in="pop"><span>Aisle</span><b>1</b></div>
+  <h2 class="sec-title" data-in style="--i:2">Why it matters</h2>
+  <p class="sec-sub" data-in style="--i:3">What a better forecast is worth to a store</p>
+  <div class="sec-shelf" data-shelf="12"></div>
+  <aside class="notes">Let's start with why this question matters.</aside>
+</section>
+
+<!-- ============================== 4 · WHY ============================== -->
+<section class="slide" data-title="Why forecasts matter">
+  <header class="head" data-in><div class="aisle-tag"><b>1</b>Motivation</div><h2>Why accurate forecasts matter.</h2></header>
+  <div class="shelves3">
+    <div class="tile orange50 shelf-tile" data-in style="--i:1">
+      <div class="shelf low"><div class="plank" data-boxes="1"></div><div class="plank" data-boxes="0"></div><div class="price-tag t-orange">Out of stock</div></div>
+      <h3>Too low</h3><p>Empty shelves and missed sales</p>
+    </div>
+    <div class="tile yellow shelf-tile" data-in style="--i:2">
+      <div class="shelf ok"><div class="plank" data-boxes="6"></div><div class="plank" data-boxes="6"></div><div class="price-tag t-navy">Just right</div></div>
+      <h3>On target</h3><p>Stock that matches what shoppers buy</p>
+    </div>
+    <div class="tile sky50 shelf-tile" data-in style="--i:3">
+      <div class="shelf high"><div class="plank over" data-boxes="9"></div><div class="plank over" data-boxes="9"></div><div class="price-tag t-blue">Clearance</div></div>
+      <h3>Too high</h3><p>Excess stock, storage costs and markdowns</p>
+    </div>
+  </div>
+  <div class="strip3">
+    <div class="tile white small-tile" data-in style="--i:5"><b>Forecasts drive inventory.</b> Inaccurate predictions lead to shortages or excess stock</div>
+    <div class="tile white small-tile" data-in style="--i:6"><b>Linear models have limits.</b> Traditional regressions may miss how shoppers behave</div>
+    <div class="tile white small-tile" data-in style="--i:7"><b>Complexity has a cost.</b> Richer models take more to build and explain</div>
+  </div>
+  <aside class="notes" data-mock="3"></aside>
+</section>
+
+<!-- ============================== 5 · QUESTION ============================== -->
+<section class="slide" data-title="Our question">
+  <div class="q-grid">
+    <div class="tile navy q-main" data-in="left">
+      <div class="tag yellow-tag">Our question</div>
+      <p class="q-text">Is additional model <span class="y">complexity</span> justified by better accuracy?</p>
+    </div>
+    <div class="q-side">
+      <div class="tile green50 hyp" data-in="right" style="--i:2"><div class="dot" style="background:var(--green)"></div><div><h3>Holiday timing</h3><p>Shoppers may shift purchases into the days around holidays</p><span class="pill p-green">Tested by holiday-window OLS</span></div></div>
+      <div class="tile orange50 hyp" data-in="right" style="--i:3"><div class="dot" style="background:var(--orange)"></div><div><h3>Recent sales</h3><p>Yesterday's and last week's demand may predict today's</p><span class="pill p-orange">Tested by lagged OLS</span></div></div>
+      <div class="tile blue50 hyp" data-in="right" style="--i:4"><div class="dot" style="background:var(--blue)"></div><div><h3>Nonlinear patterns</h3><p>A straight-line regression can miss interactions and thresholds</p><span class="pill p-blue">Tested by LightGBM</span></div></div>
+    </div>
+  </div>
+  <aside class="notes" data-mock="4"></aside>
+</section>
+
+<!-- ============================== 6 · SECTION 2 ============================== -->
+<section class="slide section bg-green" data-title="Aisle 2 · Dataset">
+  <div class="sec-sign" data-in="pop"><span>Aisle</span><b>2</b></div>
+  <h2 class="sec-title" data-in style="--i:2">The data</h2>
+  <p class="sec-sub" data-in style="--i:3">Ten stores, three states, 1,941 days each</p>
+  <div class="sec-shelf" data-shelf="12"></div>
+  <aside class="notes">Next, the data and how we evaluated the models.</aside>
+</section>
+
+<!-- ============================== 7 · DATA ============================== -->
+<section class="slide" data-title="Data overview">
+  <header class="head" data-in><div class="aisle-tag"><b>2</b>Dataset</div><h2>Ten stores. <span class="muted">Five years. Every single day.</span></h2></header>
+  <div class="stats4">
+    <div class="tile blue50 stat" data-in style="--i:1"><div class="big blue-t" data-count="10">0</div><div class="cap">stores</div>
+      <div class="states"><span style="flex:4;background:var(--blue)">CA 4</span><span style="flex:3;background:var(--orange)">TX 3</span><span style="flex:3;background:var(--green)">WI 3</span></div></div>
+    <div class="tile yellow50 stat" data-in style="--i:2"><div class="big navy-t" data-count="1941" data-sep>0</div><div class="cap">days per store</div><div class="muted sm">Jan 29, 2011 – May 22, 2016</div></div>
+    <div class="tile green50 stat" data-in style="--i:3"><div class="big green-t" data-count="19410" data-sep>0</div><div class="cap">store-day observations</div><div class="muted sm">M5 forecasting data</div></div>
+    <div class="tile orange50 stat" data-in style="--i:4"><div class="big orange-t">1</div><div class="cap">target</div><div class="muted sm">Total units sold per store per day</div></div>
+  </div>
+  <div class="tile white chart-tile wide-line" data-in="left" style="--i:5">
+    <div class="chart-head"><b>Average daily units sold, all 10 stores</b><span class="muted">Weekly means · hover to explore</span></div>
+    <div class="chart" data-chart="weekly"></div>
+  </div>
+  <aside class="notes" data-mock="6"></aside>
+</section>
+
+<!-- ============================== 8 · CALENDAR ============================== -->
+<section class="slide" data-title="Calendar effects">
+  <header class="head" data-in><div class="aisle-tag"><b>2</b>Dataset</div><h2>Weekends and holidays <span class="muted">move sales the most.</span></h2></header>
+  <div class="two-charts">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="chart-head"><b>Median units per day, all stores</b><span class="muted">by weekday</span></div>
+      <div class="chart" data-chart="weekday"></div>
+      <div class="takeaway"><span class="chip-y">+38%</span> Weekends sell about 38% more than a typical midweek day</div>
+    </div>
+    <div class="tile white chart-tile" data-in="right" style="--i:2">
+      <div class="chart-head"><b>Event-day lift</b><span class="muted">vs. same store and weekday, units per store-day</span></div>
+      <div class="chart" data-chart="events"></div>
+      <div class="takeaway"><span class="chip-o">−3,382</span> Christmas nearly closes every store; Labor Day gives the biggest lift</div>
+    </div>
+  </div>
+  <aside class="notes">These patterns come from our exploratory analysis and motivated the calendar variables in every model.
+On the left, weekends clearly dominate: Saturday and Sunday sell roughly 38 percent more than a typical Tuesday through Thursday. That is why every model includes weekday indicators.
+On the right, we compare each event day with the same store on the same weekday. Christmas is by far the largest effect because stores are essentially closed. Thanksgiving and New Year's also reduce sales, while Labor Day gives the biggest boost.
+These effects differ in size and direction, which is one reason we tested whether the days around holidays matter too.</aside>
+</section>
+
+<!-- ============================== 9 · EVALUATION ============================== -->
+<section class="slide" data-title="Evaluation">
+  <header class="head" data-in><div class="aisle-tag"><b>2</b>Dataset</div><h2>We test the way <span class="muted">a forecaster would.</span></h2></header>
+  <div class="tile white timeline-tile" data-in style="--i:1">
+    <div class="legend"><span><i style="background:var(--blue)"></i>Training</span><span><i style="background:var(--sky)"></i>Validation</span><span><i style="background:var(--yellow)"></i>Final holdout</span><span class="muted">2016 · every window is 28 days · not to scale</span></div>
+    <div class="tl-row"><b>Fold 1</b><div class="tl-track"><div class="tl-train" style="--w:58%;--d:.2s"></div><div class="tl-val" style="--d:.9s"></div></div><span>Feb 1 – Feb 28</span></div>
+    <div class="tl-row"><b>Fold 2</b><div class="tl-track"><div class="tl-train" style="--w:66%;--d:.35s"></div><div class="tl-val" style="--d:1.05s"></div></div><span>Feb 29 – Mar 27</span></div>
+    <div class="tl-row"><b>Fold 3</b><div class="tl-track"><div class="tl-train" style="--w:74%;--d:.5s"></div><div class="tl-val" style="--d:1.2s"></div></div><span>Mar 28 – Apr 24</span></div>
+    <div class="tl-row final"><b>Final</b><div class="tl-track"><div class="tl-train" style="--w:82%;--d:.65s"><em>Training data from Jan 29, 2011</em></div><div class="tl-val hold" style="--d:1.4s"></div></div><span class="y-strong">Apr 25 – May 22</span></div>
+  </div>
+  <div class="stats3">
+    <div class="tile blue stat-c" data-in style="--i:3"><div class="big" data-count="3">0</div><div><b>validation folds</b><p>Expanding windows choose each model's settings</p></div></div>
+    <div class="tile green stat-c" data-in style="--i:4"><div class="big" data-count="12">0</div><div><b>LightGBM configurations</b><p>Compared on pooled validation RMSE</p></div></div>
+    <div class="tile yellow stat-c" data-in style="--i:5"><div class="big navy-t" data-count="280">0</div><div><b>holdout predictions per model</b><p>28 days × 10 stores, scored by RMSE</p></div></div>
+  </div>
+  <aside class="notes" data-mock="7"></aside>
+</section>
+
+<!-- ============================== 10 · SECTION 3 ============================== -->
+<section class="slide section bg-orange" data-title="Aisle 3 · Models and results">
+  <div class="sec-sign" data-in="pop"><span>Aisle</span><b>3</b></div>
+  <h2 class="sec-title" data-in style="--i:2">Four models</h2>
+  <p class="sec-sub" data-in style="--i:3">Each one adds a single idea to the last</p>
+  <div class="sec-shelf" data-shelf="12"></div>
+  <aside class="notes">Now to the four models and how they performed.</aside>
+</section>
+
+<!-- ============================== 11 · LINEUP ============================== -->
+<section class="slide" data-title="The lineup">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Models</div><h2><span class="blue-t">The lineup.</span> <span class="muted">Four models, each adding one idea.</span></h2></header>
+  <div class="lineup">
+    <article class="product c-sky50" data-in="right" style="--i:1">
+      <div class="p-step">Step 1</div><h3>OLS benchmark</h3><div class="p-price">Holdout RMSE <b>1,195</b></div>
+      <ul><li>Weighted price</li><li>Weekday and month dummies</li><li>30 named events</li></ul>
+      <svg class="p-art" viewBox="0 0 300 120"><path class="draw" pathLength="1" d="M10 100 L290 30" stroke="#9DB4CF" stroke-width="8" fill="none" stroke-linecap="round"/></svg>
+    </article>
+    <article class="product c-green50" data-in="right" style="--i:2">
+      <div class="p-step">Step 2</div><h3>Holiday-window OLS</h3><div class="p-price">Holdout RMSE <b>1,192</b></div>
+      <ul><li>Everything in step 1</li><li>± 3-day windows around 6 major holidays</li></ul>
+      <svg class="p-art" viewBox="0 0 300 120"><rect x="105" y="10" width="60" height="100" rx="10" fill="#76C043" opacity=".18"/><rect x="215" y="10" width="60" height="100" rx="10" fill="#76C043" opacity=".18"/><path class="draw" pathLength="1" d="M10 95 L110 75 Q135 25 160 70 L220 55 Q245 10 270 50 L290 45" stroke="#76C043" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </article>
+    <article class="product c-orange50" data-in="right" style="--i:3">
+      <div class="p-step">Step 3</div><h3>Lagged OLS</h3><div class="p-price">Holdout RMSE <b>977</b></div>
+      <ul><li>Everything in step 2</li><li>Sales 1 day ago</li><li>Sales 7 days ago</li><li>Recursive in the holdout</li></ul>
+      <svg class="p-art" viewBox="0 0 300 120"><path class="draw" pathLength="1" d="M10 80 Q45 20 80 80 T150 80 T220 80 T290 80" stroke="#F47321" stroke-width="8" fill="none" stroke-linecap="round" opacity=".35"/><path class="draw late" pathLength="1" d="M10 70 Q45 10 80 70 T150 70 T220 70 T290 70" stroke="#F47321" stroke-width="8" fill="none" stroke-linecap="round"/></svg>
+    </article>
+    <article class="product c-navy star" data-in="right" style="--i:4">
+      <div class="sticker">Winner</div>
+      <div class="p-step">Step 4</div><h3>LightGBM</h3><div class="p-price">Holdout RMSE <b class="y">719</b></div>
+      <ul><li>Same inputs as step 3</li><li>Gradient-boosted decision trees</li><li>Nonlinear effects and interactions</li></ul>
+      <svg class="p-art" viewBox="0 0 300 120"><g stroke="#FFC220" stroke-width="5" fill="none" stroke-linecap="round"><path class="draw" pathLength="1" d="M150 20 L90 60 M150 20 L210 60 M90 60 L60 100 M90 60 L120 100 M210 60 L180 100 M210 60 L240 100"/></g><g fill="#FFC220" class="pop-nodes"><circle cx="150" cy="20" r="11"/><circle cx="90" cy="60" r="10"/><circle cx="210" cy="60" r="10"/><circle cx="60" cy="100" r="9"/><circle cx="120" cy="100" r="9"/><circle cx="180" cy="100" r="9"/><circle cx="240" cy="100" r="9"/></g></svg>
+    </article>
+  </div>
+  <aside class="notes" data-mock="9"></aside>
+</section>
+
+<!-- ============================== 12 · OVERALL ============================== -->
+<section class="slide" data-title="Overall results">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Results</div><h2><span class="blue-t">LightGBM cut forecast error by 40%.</span></h2></header>
+  <div class="overall-grid">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="chart-head"><b>Holdout RMSE</b><span class="muted">units per store-day, all 280 predictions · lower is better</span></div>
+      <div class="chart" data-chart="overall"></div>
+    </div>
+    <div class="tile yellow win-tile" data-in="pop" style="--i:3">
+      <div class="upto">LightGBM vs. OLS benchmark</div>
+      <div class="mega navy-t"><span data-count="39.83" data-dec="2" data-suffix="%" data-delay="900">0%</span></div>
+      <div class="cap">lower error, and better in <b>10 of 10</b> stores</div>
+    </div>
+    <div class="tile orange50 sm-res" data-in style="--i:4"><div class="mid orange-t" data-count="18.23" data-dec="2" data-suffix="%" data-delay="1100">0%</div><div><b>Lagged OLS</b><p>5 of 10 stores improved</p></div></div>
+    <div class="tile green50 sm-res" data-in style="--i:5"><div class="mid green-t" data-count="0.20" data-dec="2" data-suffix="%" data-delay="1200">0%</div><div><b>Holiday-window OLS</b><p>8 of 10 stores improved</p></div></div>
+  </div>
+  <aside class="notes" data-mock="10"></aside>
+</section>
+
+<!-- ============================== 13 · BY STORE ============================== -->
+<section class="slide" data-title="Store by store">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Results</div><h2>LightGBM beat the benchmark <span class="muted">in every store.</span></h2></header>
+  <div class="store-grid">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="chart-head"><b>Holdout RMSE by store</b><div class="chips" data-chips="storeBars"></div></div>
+      <div class="chart" data-chart="storeBars"></div>
+    </div>
+    <div class="tile navy wins-tile" data-in="right" style="--i:2">
+      <h3>Stores that beat the benchmark</h3>
+      <div class="wins" data-wins></div>
+      <p class="muted-l">Each dot is a store, CA 1 to WI 3. Filled means lower RMSE than the OLS benchmark.</p>
+    </div>
+  </div>
+  <aside class="notes" data-mock="11"></aside>
+</section>
+
+<!-- ============================== 14 · VALIDATION ============================== -->
+<section class="slide" data-title="Validation">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Results</div><h2>The ranking held <span class="muted">in every validation fold.</span></h2></header>
+  <div class="val-grid">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="chart-head"><b>Validation RMSE</b><span class="muted">units per store-day</span></div>
+      <div class="chart" data-chart="folds"></div>
+    </div>
+    <div class="tile navy tune-tile" data-in="right" style="--i:2">
+      <h3>Tuning LightGBM</h3><p class="muted-l">12 configurations · leaves · min per leaf · rounds</p>
+      <div class="tune" data-tune></div>
+      <p class="tune-note"><span class="y">The simplest setting won:</span> 15 leaves, 50 per leaf, 100 rounds. More rounds overfit.</p>
+    </div>
+  </div>
+  <aside class="notes">Before touching the final holdout, we checked every model on three validation folds in February, March and April 2016.
+The ranking is the same in every fold: LightGBM lowest, then lagged OLS, then the two calendar-only OLS models, which are nearly tied. So the holdout result is not a one-month fluke.
+On the right is the LightGBM tuning grid. We compared twelve configurations that vary the number of leaves per tree, the minimum observations per leaf, and the number of boosting rounds. The winner, highlighted, is a fairly simple setting: 15 leaves, at least 50 observations per leaf, and only 100 rounds. More boosting rounds generally made validation error worse, a sign of overfitting.</aside>
+</section>
+
+<!-- ============================== 15 · CA_2 ============================== -->
+<section class="slide" data-title="CA_2 close-up">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Closer look</div><h2>CA_2: <span class="muted">flexibility closed a huge gap.</span></h2></header>
+  <div class="close-grid">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="chart-head"><b>Units per day · Apr 25 – May 22</b><div class="chips" data-chips="ca2"></div></div>
+      <div class="chart" data-chart="forecast" data-store="CA_2" data-models="Benchmark,LightGBM" data-id="ca2" data-gap></div>
+    </div>
+    <div class="close-side">
+      <div class="tile yellow big-stat" data-in="pop" style="--i:3"><div class="mega navy-t"><span data-count="-71" data-suffix="%" data-delay="700">0%</span></div><div class="cap">RMSE 2,019 → 577</div></div>
+      <div class="tile white note-tile" data-in style="--i:4"><b>The largest gain of all 10 stores.</b> The benchmark catches the weekly rhythm but sits about 1,900 units too low</div>
+      <div class="tile white note-tile" data-in style="--i:5"><b>Lagged OLS got halfway</b> at an RMSE of 1,169. Tap Lagged above to see it</div>
+    </div>
+  </div>
+  <aside class="notes" data-mock="12" data-part="0"></aside>
+</section>
+
+<!-- ============================== 16 · CA_3 ============================== -->
+<section class="slide" data-title="CA_3 close-up">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Closer look</div><h2>CA_3: <span class="muted">more complexity can also hurt.</span></h2></header>
+  <div class="close-grid">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="chart-head"><b>Units per day · Apr 25 – May 22</b><div class="chips" data-chips="ca3"></div></div>
+      <div class="chart" data-chart="forecast" data-store="CA_3" data-models="Benchmark,Lagged,LightGBM" data-id="ca3"></div>
+    </div>
+    <div class="close-side">
+      <div class="tile orange big-stat" data-in="pop" style="--i:3"><div class="mega"><span data-count="60" data-prefix="+" data-suffix="%" data-delay="700">0%</span></div><div class="cap">Lagged OLS RMSE 468 → 750</div></div>
+      <div class="tile white note-tile" data-in style="--i:4"><b>Adding lags made this store worse,</b> drifting low late in the holdout. Recursive predictions can compound early errors</div>
+      <div class="tile white note-tile" data-in style="--i:5"><b>LightGBM was still best</b> at 427, but only a 9% gain: the benchmark was already good here</div>
+    </div>
+  </div>
+  <aside class="notes" data-mock="12" data-part="1"></aside>
+</section>
+
+<!-- ============================== 17 · PLAYGROUND ============================== -->
+<section class="slide" data-title="Try it">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Try it</div><h2><span class="blue-t">Pick a store. Pick a model.</span> <span class="muted">See the forecast.</span></h2></header>
+  <div class="play-grid">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="seg stores" data-store-picker></div>
+      <div class="seg models" data-model-picker></div>
+      <div class="chart" data-chart="playground"></div>
+    </div>
+    <div class="play-side">
+      <div class="tile navy play-stat" data-in="right" style="--i:2">
+        <div class="muted-l" data-play-label>LightGBM · CA_2</div>
+        <div class="mega y" data-play-rmse>577</div>
+        <div class="cap-l">holdout RMSE, units per store-day</div>
+      </div>
+      <div class="tile yellow play-stat2" data-in="right" style="--i:3">
+        <div class="mid navy-t" data-play-delta>−71.4%</div>
+        <div class="cap">vs. the OLS benchmark for this store</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">This is an interactive view of every forecast we made. Pick any of the ten stores and any of the four models to see its 28-day holdout forecast against actual sales, with its RMSE and the change against the benchmark for that store.</aside>
+</section>
+
+<!-- ============================== 18 · FEATURES ============================== -->
+<section class="slide" data-title="Inside LightGBM">
+  <header class="head" data-in><div class="aisle-tag"><b>3</b>Inside LightGBM</div><h2>Recent sales history <span class="muted">does the heavy lifting.</span></h2></header>
+  <div class="fi-grid">
+    <div class="tile white chart-tile" data-in="left" style="--i:1">
+      <div class="chart-head"><b>Share of LightGBM's split gain</b><span class="muted">averaged over 10 stores</span></div>
+      <div class="chart" data-chart="fi"></div>
+    </div>
+    <div class="fi-side">
+      <div class="tile yellow big-stat" data-in="pop" style="--i:3"><div class="mega navy-t"><span data-count="88" data-suffix="%" data-delay="800">0%</span></div><div class="cap">of the split gain comes from two inputs: sales 7 days ago and 1 day ago</div></div>
+      <div class="tile white note-tile" data-in style="--i:4"><b>Read with care.</b> Importance shows what the model relies on to predict, not causal effects</div>
+    </div>
+  </div>
+  <aside class="notes">To open up the black box a little, we looked at LightGBM's feature importance, measured as each input's share of the total split gain, averaged across the ten stores.
+Two inputs dominate: sales seven days ago accounts for about 60 percent and sales one day ago for about 28 percent. Together that is about 88 percent. Weekend indicators and weighted price contribute much less.
+This fits our results: the lag variables carry most of the signal, and LightGBM uses the same lags as the lagged OLS model, but it can use them nonlinearly.
+Importantly, this tells us what the model relies on for prediction, not causal effects.</aside>
+</section>
+
+<!-- ============================== 19 · SECTION 4 ============================== -->
+<section class="slide section bg-navy" data-title="Aisle 4 · Conclusion">
+  <div class="sec-sign" data-in="pop"><span>Aisle</span><b>4</b></div>
+  <h2 class="sec-title" data-in style="--i:2">What we learned</h2>
+  <p class="sec-sub" data-in style="--i:3">Limits, next steps and the answer</p>
+  <div class="sec-shelf" data-shelf="12"></div>
+  <aside class="notes">Finally, our limitations and conclusions.</aside>
+</section>
+
+<!-- ============================== 20 · LIMITATIONS ============================== -->
+<section class="slide" data-title="Limitations and next steps">
+  <header class="head" data-in><div class="aisle-tag"><b>4</b>Conclusion</div><h2>Limitations <span class="muted">and next steps.</span> <span class="hint">Tap a card to flip it</span></h2></header>
+  <div class="flips">
+    <button class="flip" data-in style="--i:1"><div class="flip-in"><div class="face front orange50"><span class="k">Limitation 1</span><p>Weighted price uses actual same-day quantities, so results are retrospective</p><span class="turn">Next step →</span></div><div class="face back green"><span class="k">Next step</span><p>Build a genuinely forward-looking price variable</p></div></div></button>
+    <button class="flip" data-in style="--i:2"><div class="flip-in"><div class="face front orange50"><span class="k">Limitation 2</span><p>No selected holiday window falls inside the final 28-day holdout</p><span class="turn">Next step →</span></div><div class="face back green"><span class="k">Next step</span><p>Evaluate periods that contain major holidays</p></div></div></button>
+    <button class="flip" data-in style="--i:3"><div class="flip-in"><div class="face front orange50"><span class="k">Limitation 3</span><p>Recursive lag predictions can accumulate errors over the 28 days</p><span class="turn">Next step →</span></div><div class="face back green"><span class="k">Next step</span><p>Compare fixed-origin forecasts with rolling one-day forecasts</p></div></div></button>
+  </div>
+  <div class="tile navy under-tile" data-in style="--i:5">
+    <div><b>Every model under-predicts on average.</b><p>Promotions, weather and local events are the next variables to test</p></div>
+    <div class="under-nums"><div><span class="mid" data-count="885" data-prefix="+" data-delay="600">0</span><small>OLS benchmark</small></div><div class="arrow">→</div><div><span class="mid y" data-count="473" data-prefix="+" data-delay="900">0</span><small>LightGBM</small></div><div class="unit">mean error,<br>units per store-day</div></div>
+  </div>
+  <aside class="notes" data-mock="15"></aside>
+</section>
+
+<!-- ============================== 21 · VERDICT ============================== -->
+<section class="slide" data-title="The verdict">
+  <header class="head" data-in><div class="aisle-tag"><b>4</b>The verdict</div><h2>Was the added complexity <span class="blue-t">worth it?</span></h2></header>
+  <div class="tile white race" data-in style="--i:1">
+    <div class="race-cap muted">RMSE reduction against the OLS benchmark, final holdout</div>
+    <div class="lane"><div class="lane-name"><b>Holiday-window OLS</b><small>8 of 10 stores</small></div><div class="lane-track"><div class="lane-bar" style="--w:.5%;background:var(--green);--d:.3s"></div></div><div class="lane-val green-t" data-count="0.20" data-dec="2" data-suffix="%" data-delay="300">0%</div></div>
+    <div class="lane"><div class="lane-name"><b>Lagged OLS</b><small>5 of 10 stores</small></div><div class="lane-track"><div class="lane-bar" style="--w:45.8%;background:var(--orange);--d:.5s"></div></div><div class="lane-val orange-t" data-count="18.23" data-dec="2" data-suffix="%" data-delay="500">0%</div></div>
+    <div class="lane win"><div class="lane-name"><b>LightGBM</b><small>10 of 10 stores</small></div><div class="lane-track"><div class="lane-bar" style="--w:100%;background:var(--blue);--d:.7s"><span class="sticker sm">Winner</span></div></div><div class="lane-val blue-t" data-count="39.83" data-dec="2" data-suffix="%" data-delay="700">0%</div></div>
+  </div>
+  <div class="tile yellow answer" data-in style="--i:3"><b>It depends on the kind of complexity.</b> Letting the model learn nonlinear patterns paid off in every store. Holiday windows were never really tested by this holdout.</div>
+  <aside class="notes" data-mock="16"></aside>
+</section>
+
+<!-- ============================== 22 · THANK YOU ============================== -->
+<section class="slide" data-title="Thank you">
+  <div class="bento end-grid">
+    <div class="tile navy end-main" data-in style="--i:0"><h1>Thank <span class="y">you.</span></h1><p class="hero-sub">Shumei Gong · Joyce Kim · Bo Huang · Siddharth Parmar</p></div>
+    <div class="tile yellow end-q" data-in="pop" style="--i:2"><div class="mega navy-t">Questions?</div></div>
+    <div class="tile blue end-s" data-in style="--i:3"><div class="big">719</div><div class="cap">LightGBM holdout RMSE</div></div>
+    <div class="tile green end-s" data-in style="--i:4"><div class="big">10/10</div><div class="cap">stores improved</div></div>
+    <div class="tile orange end-s" data-in style="--i:5"><div class="big">88%</div><div class="cap">of gain from sales lags</div></div>
+    <div class="tile white end-thread" data-in="left" style="--i:6"><div class="chart" data-chart="thread"></div></div>
+  </div>
+  <aside class="notes">Thank you for listening. We're happy to answer any questions.</aside>
+</section>
+
+<!-- ============================== APPENDIX ============================== -->
+<section class="slide" data-title="Appendix · Pipeline">
+  <header class="head" data-in><div class="aisle-tag gray"><b>A</b>Appendix</div><h2>The pipeline <span class="muted">behind every number.</span></h2></header>
+  <div class="pipe">
+    <div class="tile blue50 step" data-in style="--i:1"><div class="n blue-t">01</div><h3>Data prep</h3><p>Store-day totals and weighted price from the raw M5 files</p></div>
+    <div class="tile green50 step" data-in style="--i:2"><div class="n green-t">02</div><h3>EDA</h3><p>Time-series, weekday and month figures</p></div>
+    <div class="tile orange50 step" data-in style="--i:3"><div class="n orange-t">03</div><h3>Events and spikes</h3><p>Event lifts and spike decomposition by store</p></div>
+    <div class="tile sky50 step" data-in style="--i:4"><div class="n blue-t">04</div><h3>OLS baseline</h3><p>Per-store regressions, coefficients and forecasts</p></div>
+    <div class="tile yellow step" data-in style="--i:5"><div class="n navy-t">05</div><h3>Model comparison</h3><p>Folds, tuning, four models, metrics and figures</p></div>
+  </div>
+  <div class="tile navy pipe-note" data-in style="--i:6"><p><b class="y">Reproducible end to end.</b> R scripts 01 to 05 regenerate every CSV, figure and model in output/, and the Quarto reports and written paper build from those outputs.</p></div>
+  <aside class="notes">Backup slide. Everything in this presentation comes from five R scripts that run in order: data preparation, exploratory analysis, the event and spike analysis, the OLS baseline, and the four-model comparison. Each writes its tables, figures and fitted models to the output folder.</aside>
+</section>
+
+<section class="slide" data-title="Appendix · Sales by store">
+  <header class="head" data-in><div class="aisle-tag gray"><b>A</b>Appendix</div><h2>Daily sales <span class="muted">by store, 2011–2016.</span></h2></header>
+  <div class="fig-grid">
+    <div class="tile white fig" data-in="left" style="--i:1"><img src="assets/02_sales_timeseries_by_store.png" alt="Daily units sold for each of the 10 stores, 2011 to 2016"></div>
+    <div class="fig-notes">
+      <div class="tile blue50" data-in style="--i:2"><b>Yearly Christmas closures.</b> Every store drops to near zero once a year</div>
+      <div class="tile green50" data-in style="--i:3"><b>Level shifts differ by store.</b> WI 1 and WI 2 step up in 2012; CA 2 rises sharply in 2015</div>
+      <div class="tile orange50" data-in style="--i:4"><b>Why per-store models.</b> Stores differ in level and trend, so each model is fit store by store</div>
+    </div>
+  </div>
+  <aside class="notes">Backup slide: the daily sales series for each of the ten stores. Note the yearly Christmas closures and the store-specific level shifts, which is why we fit every model separately for each store.</aside>
+</section>
+
+<section class="slide" data-title="Appendix · Events by store">
+  <header class="head" data-in><div class="aisle-tag gray"><b>A</b>Appendix</div><h2>Event effects <span class="muted">differ by store.</span></h2></header>
+  <div class="fig-grid">
+    <div class="tile white fig" data-in="left" style="--i:1"><img src="assets/06_event_impact_by_store.png" alt="Event-day sales lift by store for the largest events"></div>
+    <div class="fig-notes">
+      <div class="tile blue50" data-in style="--i:2"><b>Christmas dominates.</b> The largest drop in every one of the 10 stores</div>
+      <div class="tile green50" data-in style="--i:3"><b>Labor Day lifts sales.</b> A positive bump in most stores</div>
+      <div class="tile orange50" data-in style="--i:4"><b>Size varies by state.</b> Same event, different magnitudes across CA, TX and WI</div>
+    </div>
+  </div>
+  <aside class="notes">Backup slide: event-day sales lift by store for the events with the largest average effects. Directions are mostly consistent, but magnitudes vary across stores and states.</aside>
+</section>
+
+<section class="slide" data-title="Appendix · All forecasts">
+  <header class="head" data-in><div class="aisle-tag gray"><b>A</b>Appendix</div><h2>Every store, <span class="muted">actual vs. predicted.</span></h2></header>
+  <div class="fig-grid tall">
+    <div class="tile white fig" data-in="left" style="--i:1"><img src="assets/all_models.png" alt="Actual vs predicted holdout sales for all 10 stores and 4 models"></div>
+    <div class="fig-notes">
+      <div class="tile blue50" data-in style="--i:2"><b>How to read it.</b> Rows are stores, columns are models. Solid is actual, dashed is predicted, Apr 25 – May 22, 2016</div>
+      <div class="tile green50" data-in style="--i:3"><b>Common pattern.</b> Most models sit below actual sales, so under-prediction is systematic</div>
+      <div class="tile orange50" data-in style="--i:4"><b>Explore it live.</b> The "Try it" slide shows any store with any model</div>
+    </div>
+  </div>
+  <aside class="notes">Backup slide: the holdout forecasts for all ten stores and all four models, the source of the store-level RMSE numbers. It shows the systematic under-prediction we flagged as a limitation.</aside>
+</section>
+
+</div>
+</div>
+
+<!-- chrome -->
+<div id="progress"><div class="bar"></div><svg class="cart" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 2h4l3 12h12l3-9H7"/><circle cx="10" cy="19" r="1.6" fill="currentColor"/><circle cx="18" cy="19" r="1.6" fill="currentColor"/></svg></div>
+<nav id="dock">
+  <button data-act="prev" aria-label="Previous slide">‹</button>
+  <span id="count">1 / 1</span>
+  <button data-act="next" aria-label="Next slide">›</button>
+  <span class="sep"></span>
+  <button data-act="grid" title="All slides (G)">All slides</button>
+  <button data-act="notes" title="Speaker notes (N)">Notes</button>
+  <button data-act="full" title="Full screen (F)">Full screen</button>
+</nav>
+<div id="notes-panel"><div class="np-head">Speaker notes <span>N to close</span></div><div class="np-body"></div></div>
+<div id="grid-view"><div class="gv-inner"></div></div>
+<div id="tip"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
